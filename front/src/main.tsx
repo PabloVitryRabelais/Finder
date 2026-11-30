@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import App from "./App.jsx";
+import { AuthProvider } from "./context/AuthContext.js";
 import Connexion from "./pages/Connexion.js";
 import Inscription from "./pages/Inscription.jsx";
 import MesReservations from "./pages/MesReservations.js";
@@ -30,7 +31,9 @@ if (!racine) throw new Error("#root absent de index.html");
 
 createRoot(racine).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
   </StrictMode>,
 );
 

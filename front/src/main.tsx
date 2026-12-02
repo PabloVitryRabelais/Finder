@@ -9,6 +9,7 @@ import MesReservations from "./pages/MesReservations.js";
 import PageIntrouvable from "./pages/PageIntrouvable.js";
 import Recherche from "./pages/Recherche.jsx";
 import Reservation from "./pages/Reservation.jsx";
+import RouteProtegee from "./composants/RouteProtegee.js";
 import "./style.css";
 
 const router = createBrowserRouter([
@@ -18,8 +19,8 @@ const router = createBrowserRouter([
       { path: "/recherche", element: <Recherche /> },
       { path: "/connexion", element: <Connexion /> },
       { path: "/inscription", element: <Inscription /> },
-      { path: "/mes-reservations", element: <MesReservations /> },
-      { path: "/reserver/:id", element: <Reservation /> },
+      { path: "/mes-reservations", element: <RouteProtegee><MesReservations /></RouteProtegee> },
+      { path: "/reserver/:id", element: <RouteProtegee><Reservation /></RouteProtegee> },
       { path: "*", element: <PageIntrouvable /> },
     ],
   },

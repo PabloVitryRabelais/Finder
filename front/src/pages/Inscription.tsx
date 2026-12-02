@@ -1,5 +1,5 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { ChangeEvent, FormEvent, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { API } from "../config.js";
 import { useAuth } from "../context/AuthContext.js";
 
@@ -20,9 +20,8 @@ const formulaireVide: DonneesInscription = {
 };
 
 export default function Inscription() {
-    const { connecter } = useAuth();
-    const location = useLocation();
     const navigate = useNavigate();
+    const { connecter: authentifier } = useAuth();
     const [donnees, setDonnees] = useState(formulaireVide);
     const [erreur, setErreur] = useState<string | null>(null);
     const [enCours, setEnCours] = useState(false);
@@ -70,14 +69,8 @@ export default function Inscription() {
                 );
             }
 
-            connecter(resultatConnexion.token);
-            const from = location.state?.from;
-            const destination = typeof from?.pathname === "string"
-                && from.pathname.startsWith("/")
-                && !from.pathname.startsWith("//")
-                ? `${from.pathname}${from.search || ""}${from.hash || ""}`
-                : "/mes-reservations";
-            navigate(destination, { replace: true });
+            authentifier(resultatConnexion.token);
+            navigate("/mes-reservations", { replace: true });
         } catch (erreur) {
             setErreur(erreur instanceof Error ? erreur.message : "Inscription impossible");
         } finally {

@@ -1,18 +1,56 @@
-export default function FicheChambre({ chambre }: { chambre: chambre}) {
+type Chambre = {
+  numero: number;
+  capacite: number;
+  prixNuit: number;
+  disponible: boolean;
+  description: string;
+};
+
+export default function FicheChambre({ chambre }: { chambre: Chambre }) {
   return (
-    <div className="w-full self-start">
-      <strong className="mb-3 text-xl font-semibold text-slate-900">Chambre {chambre.numero}</strong><br/>
-      <p className="mb-2 text-sm text-slate-600">disponible: <span className="font-medium text-emerald-700">{chambre.disponible ? "Oui" : "Non"}</span></p>
-      <p className="mb-2 text-sm text-slate-600">Capacité: <span className="font-medium text-slate-900">{chambre.capacite}</span></p>
-      <p className="text-sm leading-6 text-slate-600">{chambre.description}</p>
-    </div>
+    <article className="w-full self-start rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <header className="mb-5 flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+        <div>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-teal-700">
+            Détail de la chambre
+          </p>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+            Chambre {chambre.numero}
+          </h2>
+        </div>
+        <span
+          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+            chambre.disponible
+              ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20"
+              : "bg-rose-50 text-rose-700 ring-1 ring-rose-600/20"
+          }`}
+        >
+          {chambre.disponible ? "Disponible" : "Indisponible"}
+        </span>
+      </header>
+
+      <dl className="grid grid-cols-1 gap-3">
+        <div className="rounded-lg bg-slate-50 p-4">
+          <dt className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">
+            Capacité
+          </dt>
+          <dd className="text-lg font-semibold text-slate-900">
+            {chambre.capacite} personne{chambre.capacite === 1 ? "" : "s"}
+          </dd>
+        </div>
+        <div className="rounded-lg bg-teal-50 p-4">
+          <dt className="mb-1 text-xs font-medium uppercase tracking-wide text-teal-700">
+            Prix par nuit
+          </dt>
+          <dd className="text-lg font-bold text-teal-900">
+            {chambre.prixNuit} €
+          </dd>
+        </div>
+      </dl>
+
+      <p className="mb-1 text-lg text-center leading-6 text-slate-600">
+        {chambre.description}
+      </p>
+    </article>
   );
 }
-
-type chambre = {
-  numero: number;
-  disponible: boolean;
-  capacite: number;
-  description: string;
-}
-

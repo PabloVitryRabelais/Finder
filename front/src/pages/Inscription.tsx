@@ -69,7 +69,18 @@ export default function Inscription() {
                 );
             }
 
-            authentifier(resultatConnexion.token);
+            const [segment] = resultatConnexion.token.split(".");
+            if (!segment) throw new Error("Token invalide");
+
+            const payload = JSON.parse(
+                atob(segment.replace(/-/g, "+").replace(/_/g, "/"))
+            ) as { userId?: unknown };
+
+            if (typeof payload.userId !== "number") {
+                throw new Error("Le token ne contient pas de userId valide");
+            }
+
+            authentifier(resultatConnexion.token, payload.userId);
             navigate("/mes-reservations", { replace: true });
         } catch (erreur) {
             setErreur(erreur instanceof Error ? erreur.message : "Inscription impossible");

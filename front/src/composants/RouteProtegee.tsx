@@ -9,4 +9,6 @@ export default function RouteProtegee({ children }: { children: ReactNode }) {
     if (!token) {
         return <Navigate to="/connexion" state={{ from: location }} replace />;
     }
+
+    return children;
 }

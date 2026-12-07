@@ -1,3 +1,5 @@
+import { useNavigate } from "react-router-dom";
+
 type Chambre = {
   numero: number;
   capacite: number;
@@ -7,6 +9,7 @@ type Chambre = {
 };
 
 export default function FicheChambre({ chambre }: { chambre: Chambre }) {
+  const navigate = useNavigate();
   return (
     <article className="w-full self-start rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
       <header className="mb-5 flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
@@ -51,6 +54,10 @@ export default function FicheChambre({ chambre }: { chambre: Chambre }) {
       <p className="mb-1 text-lg text-center leading-6 text-slate-600">
         {chambre.description}
       </p>
+
+      <button className="mt-5 w-full cursor-pointer rounded-lg bg-teal-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600" onClick={() => navigate(`/reserver/${chambre.numero}`)}>
+        Réserver cette chambre
+      </button>
     </article>
   );
 }

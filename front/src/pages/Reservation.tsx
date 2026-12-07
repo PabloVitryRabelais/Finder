@@ -1,6 +1,9 @@
 import { useParams } from "react-router-dom";
+import { useAuth } from "../context/AuthContext.js";
 
 export default function Reservation() {
     const { id } = useParams();
-    return <h1>Reservation {id}</h1>;
+    return (<>
+        <form></form>
+    </>);
 }

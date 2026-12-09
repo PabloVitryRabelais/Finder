@@ -44,7 +44,7 @@ export default function Connexion() {
                 throw new Error("La réponse du serveur ne contient pas de jeton");
             }
 
-            const [segment] = donnees.token.split(".");
+            const [, segment] = donnees.token.split(".");
             if (!segment) throw new Error("Token invalide");
 
             const payload = JSON.parse(

@@ -79,6 +79,7 @@ export default function RechercheChambres() {
             setErreur("Renseignez les deux dates pour filtrer les chambres.");
             return;
         }
+        localStorage.setItem("recherche", JSON.stringify(filtres));
         setErreur(null);
         setRecherche({ ...filtres });
         if (filtres.hotel !== "") {

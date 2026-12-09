@@ -69,7 +69,7 @@ export default function Inscription() {
                 );
             }
 
-            const [segment] = resultatConnexion.token.split(".");
+            const [, segment] = resultatConnexion.token.split(".");
             if (!segment) throw new Error("Token invalide");
 
             const payload = JSON.parse(

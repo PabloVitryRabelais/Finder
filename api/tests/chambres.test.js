@@ -6,7 +6,13 @@ const prisma = new PrismaClient();
 const chambresCreees = [];
 let chambreId;
 const numeroChambre = `test-${Date.now()}`;
-const cheminChambre = `/chambres?numero=${numeroChambre}&categorie=simple&capacite=2&prixNuit=100&description=test`;
+const donneesChambre = {
+  numero: numeroChambre,
+  categorie: "simple",
+  capacite: 2,
+  prixNuit: 100,
+  description: "test",
+};
 
 afterAll(async () => {
   if (chambresCreees.length > 0) {
@@ -53,24 +59,21 @@ describe("GET /chambres/:id", () => {
 });
 
 describe("POST /chambres", () => {
-  it("/chambres?numero=167&categorie=simple&capacite=2&prixNuit=100&description=test sans token -> code: 401; json: non autorisé", async () => {
-    const res = await request(app).post(
-      "/chambres?numero=167&categorie=simple&capacite=2&prixNuit=100&description=test",
-    );
+  it("POST /chambres sans token -> code: 401; json: non autorisé", async () => {
+    const res = await request(app)
+      .post("/chambres")
+      .send(donneesChambre);
     expect(res.statusCode).toBe(401);
     expect(res.body).toHaveProperty("erreur");
   });
 
-  it("/chambres?numero=167&categorie=simple&capacite=2&prixNuit=100&description=test token voyageur -> code: 403; json: accès refusé", async () => {
+  it("POST /chambres token voyageur -> code: 403; json: accès refusé", async () => {
     const token = (
-      await request(app).post(
-        "/auth/login?email=a.morel@mail.example&mdp=Voyage-2026!",
-      )
+      await request(app).post("/auth/login").send({ email: "a.morel@mail.example", mdp: "Voyage-2026!" })
     ).body.token;
     const res = await request(app)
-      .post(
-        "/chambres?numero=167&categorie=simple&capacite=2&prixNuit=100&description=test",
-      )
+      .post("/chambres")
+      .send(donneesChambre)
       .set("Authorization", `Bearer ${token}`);
     expect(res.statusCode).toBe(403);
     expect(res.body).toHaveProperty("erreur");
@@ -78,12 +81,11 @@ describe("POST /chambres", () => {
 
   it("/chambres token hotelier -> code: 201; json: chambre créée", async () => {
     const token = (
-      await request(app).post(
-        "/auth/login?email=ravel@amor.example&mdp=Amor-2026!",
-      )
+      await request(app).post("/auth/login").send({ email: "ravel@amor.example", mdp: "Amor-2026!" })
     ).body.token;
     const creation = await request(app)
-      .post(cheminChambre)
+      .post("/chambres")
+      .send(donneesChambre)
       .set("Authorization", `Bearer ${token}`);
     if (creation.body.id) chambresCreees.push(creation.body.id);
     expect(creation.statusCode).toBe(201);
@@ -93,27 +95,35 @@ describe("POST /chambres", () => {
 
   it("/chambres numéro déjà créé -> code: 409; json: erreur", async () => {
     const token = (
-      await request(app).post(
-        "/auth/login?email=ravel@amor.example&mdp=Amor-2026!",
-      )
+      await request(app).post("/auth/login").send({ email: "ravel@amor.example", mdp: "Amor-2026!" })
     ).body.token;
     const res = await request(app)
-      .post(cheminChambre)
+      .post("/chambres")
+      .send(donneesChambre)
       .set("Authorization", `Bearer ${token}`);
     expect(res.statusCode).toBe(409);
     expect(res.body).toHaveProperty("erreur");
   });
 
-  it("/chambres?categorie=st token -> code: 400; json: valeurs invalides", async () => {
+  it("/chambres données invalides -> code: 400; json: valeurs invalides", async () => {
     const token = (
-      await request(app).post(
-        "/auth/login?email=ravel@amor.example&mdp=Amor-2026!",
-      )
+      await request(app).post("/auth/login").send({ email: "ravel@amor.example", mdp: "Amor-2026!" })
     ).body.token;
     const res = await request(app)
-      .post(
-        "/chambres?numero=167&categorie=simple&capacite=2&prixnuit=100&description=test",
-      )
+      .post("/chambres")
+      .send({ ...donneesChambre, categorie: "inconnue" })
+      .set("Authorization", `Bearer ${token}`);
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toHaveProperty("erreur");
+  });
+
+  it("POST /chambres rejects query parameters without a JSON body", async () => {
+    const token = (
+      await request(app).post("/auth/login").send({ email: "ravel@amor.example", mdp: "Amor-2026!" })
+    ).body.token;
+    const res = await request(app)
+      .post("/chambres")
+      .query(donneesChambre)
       .set("Authorization", `Bearer ${token}`);
     expect(res.statusCode).toBe(400);
     expect(res.body).toHaveProperty("erreur");
@@ -123,44 +133,41 @@ describe("POST /chambres", () => {
 describe("PATCH /chambres/:id", () => {
   it("/chambres/id token hotelier -> code: 200; json: chambre modifiée", async () => {
     const token = (
-      await request(app).post(
-        "/auth/login?email=ravel@amor.example&mdp=Amor-2026!",
-      )
+      await request(app).post("/auth/login").send({ email: "ravel@amor.example", mdp: "Amor-2026!" })
     ).body.token;
     const res = await request(app)
-      .patch(`/chambres/${chambreId}?prixNuit=150`)
+      .patch(`/chambres/${chambreId}`)
+      .send({ prixNuit: 150 })
       .set("Authorization", `Bearer ${token}`);
     expect(res.statusCode).toBe(200);
     expect(res.body.id).toBe(chambreId);
     expect(res.body.prixNuit).toBe(150);
   });
 
-  it("/chambres/13?prixNuit=150 token voyegeur ou id d'une chambre qui n'appartient pas a l'hotelelier -> code: 403; json: acces refusé", async () => {
+  it("PATCH /chambres/13 chambre d'un autre hôtel -> code: 403; json: accès refusé", async () => {
     const token = (
-      await request(app).post(
-        "/auth/login?email=ravel@amor.example&mdp=Amor-2026!",
-      )
+      await request(app).post("/auth/login").send({ email: "ravel@amor.example", mdp: "Amor-2026!" })
     ).body.token;
     const res = await request(app)
-      .patch("/chambres/13?prixNuit=150")
+      .patch("/chambres/13")
+      .send({ prixNuit: 150 })
       .set("Authorization", `Bearer ${token}`);
     expect(res.statusCode).toBe(403);
   });
 
-  it("/chambres/a?prixNuit=150 token hotelier -> code: 400; json: valeur invalide", async () => {
+  it("PATCH /chambres/a token hôtelier -> code: 400; json: valeur invalide", async () => {
     const token = (
-      await request(app).post(
-        "/auth/login?email=ravel@amor.example&mdp=Amor-2026!",
-      )
+      await request(app).post("/auth/login").send({ email: "ravel@amor.example", mdp: "Amor-2026!" })
     ).body.token;
     const res = await request(app)
-      .patch("/chambres/a?prixNuit=150")
+      .patch("/chambres/a")
+      .send({ prixNuit: 150 })
       .set("Authorization", `Bearer ${token}`);
     expect(res.statusCode).toBe(400);
   });
 
-  it("/chambres/a?prixNuit=150 sans token -> code: 401; json: il faut etre connecté", async () => {
-    const res = await request(app).patch("/chambres/a?prixNuit=150");
+  it("PATCH /chambres/a sans token -> code: 401; json: il faut être connecté", async () => {
+    const res = await request(app).patch("/chambres/a");
     expect(res.statusCode).toBe(401);
   });
 });
@@ -168,9 +175,7 @@ describe("PATCH /chambres/:id", () => {
 describe("DELETE /chambres/:id", () => {
   it("/chambres/id token voyageur -> code: 403; json: acces refusé", async () => {
     const token = (
-      await request(app).post(
-        "/auth/login?email=a.morel@mail.example&mdp=Voyage-2026!",
-      )
+      await request(app).post("/auth/login").send({ email: "a.morel@mail.example", mdp: "Voyage-2026!" })
     ).body.token;
     const res = await request(app)
       .delete("/chambres/1")
@@ -180,9 +185,7 @@ describe("DELETE /chambres/:id", () => {
 
   it("/chambres/id token hotelier, chambre d'un autre hotelier -> code: 403; json: acces refusé", async () => {
     const token = (
-      await request(app).post(
-        "/auth/login?email=ravel@amor.example&mdp=Amor-2026!",
-      )
+      await request(app).post("/auth/login").send({ email: "ravel@amor.example", mdp: "Amor-2026!" })
     ).body.token;
     const res = await request(app)
       .delete(`/chambres/13`)
@@ -197,9 +200,7 @@ describe("DELETE /chambres/:id", () => {
 
   it("/chambres/id token hotelier -> code: 204; chambre supprimée", async () => {
     const token = (
-      await request(app).post(
-        "/auth/login?email=ravel@amor.example&mdp=Amor-2026!",
-      )
+      await request(app).post("/auth/login").send({ email: "ravel@amor.example", mdp: "Amor-2026!" })
     ).body.token;
     const res = await request(app)
       .delete(`/chambres/${chambreId}`)

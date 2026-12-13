@@ -9,6 +9,7 @@ import {
 import {
   authRequis,
   exigeRole,
+  validerCorps,
   validerQuery,
 } from "../middleware.js";
 
@@ -58,6 +59,7 @@ router.get(
   async (req, res) => {
     const reservations = await prisma.reservations.findMany({
       where: { voyageurId: req.user.userId },
+      include: { chambre: { include: { hotel: true } } },
     });
     res.json(reservations);
   },
@@ -119,26 +121,19 @@ router.get("/:id", async (req, res) => {
  *    tags: [reservations]
  *    summary: Effectuer une reservation
  *    security: [{ bearerAuth: [] }]
- *    parameters:
- *      - in: query
- *        name: chambreId
- *        required: true
- *        schema: { type: integer }
- *      - in: query
- *        name: dateDebut
- *        required: true
- *        schema: { type: string, format: date-time }
- *      - in: query
- *        name: dateFin
- *        required: true
- *        schema: { type: string, format: date-time }
- *      - in: query
- *        name: nbPersonnes
- *        required: true
- *        schema: { type: integer }
- *      - in: query
- *        name: demandeSpeciale
- *        schema: { type: string }
+ *    requestBody:
+ *      required: true
+ *      content:
+ *        application/json:
+ *          schema:
+ *            type: object
+ *            required: [chambreId, dateDebut, dateFin, nbPersonnes]
+ *            properties:
+ *              chambreId: { type: integer, minimum: 1 }
+ *              dateDebut: { type: string, format: date-time }
+ *              dateFin: { type: string, format: date-time }
+ *              nbPersonnes: { type: integer, minimum: 1 }
+ *              demandeSpeciale: { type: string }
  *    responses:
  *      201: { description: Reservation effectuée }
  *      404: { description: La chambre n'existe pas }
@@ -150,7 +145,7 @@ router.post(
   "/",
   authRequis,
   exigeRole("voyageur"),
-  validerQuery(schemaReservation),
+  validerCorps(schemaReservation),
   async (req, res) => {
     const validation = await prisma.chambres.findFirst({
       where: { id: Number(req.body.chambreId) },
@@ -191,10 +186,15 @@ router.post(
  *        name: id
  *        required: true
  *        schema: { type: integer }
- *      - in: query
- *        name: statut
- *        required: true
- *        schema: { type: string, enum: [confirmee, refusee] }
+ *    requestBody:
+ *      required: true
+ *      content:
+ *        application/json:
+ *          schema:
+ *            type: object
+ *            required: [statut]
+ *            properties:
+ *              statut: { type: string, enum: [confirmee, refusee] }
  *    responses:
  *      200: { description: Reponse reussie }
  *      404: { description: La reservation n'existe pas }
@@ -206,7 +206,7 @@ router.patch(
   "/:id",
   authRequis,
   exigeRole("hotelier"),
-  validerQuery(schemaStatut),
+  validerCorps(schemaStatut),
   async (req, res) => {
     const validation = await prisma.reservations.findFirst({
       where: { id: Number(req.params.id) },

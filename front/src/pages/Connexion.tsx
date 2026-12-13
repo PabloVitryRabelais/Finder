@@ -21,14 +21,11 @@ export default function Connexion() {
         e.preventDefault();
         setErreur(null);
 
-        const query = new URLSearchParams();
-        Object.entries(id).forEach(([nom, valeur]) => {
-            if (valeur !== "") query.set(nom, String(valeur));
-        });
-
         try {
-            const reponse = await fetch(`${API}/auth/login?${query.toString()}`, {
+            const reponse = await fetch(`${API}/auth/login`, {
                 method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(id),
             });
             const donnees = await reponse.json();
 

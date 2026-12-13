@@ -26,10 +26,17 @@ const nouveauCompte = () => {
   return compte;
 };
 
+const obtenirJeton = async (email, mdp) =>
+  (
+    await request(app)
+      .post("/auth/login")
+      .send({ email, mdp })
+  ).body.token;
+
 describe("POST /auth/register", () => {
   it("/auth/register -> code: 201; json: compte créé", async () => {
     const compte = nouveauCompte();
-    const res = await request(app).post("/auth/register").query(compte);
+    const res = await request(app).post("/auth/register").send(compte);
     expect(res.statusCode).toBe(201);
     expect(res.body.email).toBe(compte.email);
     expect(res.body).not.toHaveProperty("motDePasse");
@@ -38,7 +45,7 @@ describe("POST /auth/register", () => {
   it("/auth/register données invalides -> code: 400; json: erreur", async () => {
     const res = await request(app)
       .post("/auth/register")
-      .query({ email: "invalide" });
+      .send({ email: "invalide" });
     expect(res.statusCode).toBe(400);
     expect(res.body).toHaveProperty("erreur");
   });
@@ -46,29 +53,33 @@ describe("POST /auth/register", () => {
 
 describe("/auth/login", () => {
   it("POST /auth/login -> code: 200; json: token", async () => {
-    const res = await request(app).post(
-      "/auth/login?email=a.morel@mail.example&mdp=Voyage-2026!",
-    );
+    const res = await request(app)
+      .post("/auth/login")
+      .send({ email: "a.morel@mail.example", mdp: "Voyage-2026!" });
     expect(res.statusCode).toBe(200);
     expect(res.body).toHaveProperty("token");
   });
 
   it("POST /auth/login -> code: 401; json: mauvais identifiants", async () => {
-    const res = await request(app).post(
-      "/auth/login?email=a.morel@mail.example&mdp=wrong",
-    );
+    const res = await request(app)
+      .post("/auth/login")
+      .send({ email: "a.morel@mail.example", mdp: "wrong" });
     expect(res.statusCode).toBe(401);
+    expect(res.body).toHaveProperty("erreur");
+  });
+
+  it("POST /auth/login rejects credentials passed as query parameters", async () => {
+    const res = await request(app).post(
+      "/auth/login?email=a.morel@mail.example&mdp=Voyage-2026!",
+    );
+    expect(res.statusCode).toBe(400);
     expect(res.body).toHaveProperty("erreur");
   });
 })
 
 describe("POST /auth/logout", () => {
   it("/auth/logout token valide -> code: 204", async () => {
-    const token = (
-      await request(app).post(
-        "/auth/login?email=a.morel@mail.example&mdp=Voyage-2026!",
-      )
-    ).body.token;
+    const token = await obtenirJeton("a.morel@mail.example", "Voyage-2026!");
     const res = await request(app)
       .post("/auth/logout")
       .set("Authorization", `Bearer ${token}`);
@@ -84,11 +95,7 @@ describe("POST /auth/logout", () => {
 
 describe("GET /voyageurs/me", () => {
   it("/voyageurs/me token voyageur -> code: 200; json: compte", async () => {
-    const token = (
-      await request(app).post(
-        "/auth/login?email=a.morel@mail.example&mdp=Voyage-2026!",
-      )
-    ).body.token;
+    const token = await obtenirJeton("a.morel@mail.example", "Voyage-2026!");
     const res = await request(app)
       .get("/voyageurs/me")
       .set("Authorization", `Bearer ${token}`);
@@ -97,11 +104,7 @@ describe("GET /voyageurs/me", () => {
   });
 
   it("/voyageurs/me token hotelier -> code: 403; json: erreur", async () => {
-    const token = (
-      await request(app).post(
-        "/auth/login?email=ravel@amor.example&mdp=Amor-2026!",
-      )
-    ).body.token;
+    const token = await obtenirJeton("ravel@amor.example", "Amor-2026!");
     const res = await request(app)
       .get("/voyageurs/me")
       .set("Authorization", `Bearer ${token}`);
@@ -121,36 +124,28 @@ describe("PATCH /voyageurs/me", () => {
     const compte = nouveauCompte();
     const inscription = await request(app)
       .post("/auth/register")
-      .query(compte);
+      .send(compte);
     expect(inscription.statusCode).toBe(201);
-    const token = (
-      await request(app).post(
-        `/auth/login?email=${compte.email}&mdp=${compte.mdp}`,
-      )
-    ).body.token;
+    const token = await obtenirJeton(compte.email, compte.mdp);
     const nouveauMdp = "Nouveau-voyageur-2026";
     const res = await request(app)
       .patch("/voyageurs/me")
-      .query({ mdp: nouveauMdp })
+      .send({ mdp: nouveauMdp })
       .set("Authorization", `Bearer ${token}`);
     expect(res.statusCode).toBe(200);
 
-    const connexion = await request(app).post(
-      `/auth/login?email=${compte.email}&mdp=${nouveauMdp}`,
-    );
+    const connexion = await request(app)
+      .post("/auth/login")
+      .send({ email: compte.email, mdp: nouveauMdp });
     expect(connexion.statusCode).toBe(200);
     expect(connexion.body).toHaveProperty("token");
   });
 
   it("/voyageurs/me token hotelier -> code: 403; json: erreur", async () => {
-    const token = (
-      await request(app).post(
-        "/auth/login?email=ravel@amor.example&mdp=Amor-2026!",
-      )
-    ).body.token;
+    const token = await obtenirJeton("ravel@amor.example", "Amor-2026!");
     const res = await request(app)
       .patch("/voyageurs/me")
-      .query({ prenom: "Test" })
+      .send({ prenom: "Test" })
       .set("Authorization", `Bearer ${token}`);
     expect(res.statusCode).toBe(403);
     expect(res.body).toHaveProperty("erreur");
@@ -159,7 +154,7 @@ describe("PATCH /voyageurs/me", () => {
   it("/voyageurs/me sans token -> code: 401; json: erreur", async () => {
     const res = await request(app)
       .patch("/voyageurs/me")
-      .query({ prenom: "Test" });
+      .send({ prenom: "Test" });
     expect(res.statusCode).toBe(401);
     expect(res.body).toHaveProperty("erreur");
   });

@@ -1,6 +1,6 @@
 import bcrypt from "bcrypt";
 import express from "express";
-import { authRequis, exigeRole, validerQuery } from "../middleware.js";
+import { authRequis, exigeRole, validerCorps } from "../middleware.js";
 import { prisma } from "../prisma.js";
 import { schemaRegister } from "../schema.js";
 
@@ -32,22 +32,18 @@ router.get("/me", authRequis, exigeRole("voyageur"), async (req, res) => {
  *    tags: [voyageurs]
  *    summary: Met à jour les informations du compte du voyageur connecté
  *    security: [{ bearerAuth: [] }]
- *    parameters:
- *      - in: query
- *        name: email
- *        schema: { type: string }
- *      - in: query
- *        name: prenom
- *        schema: { type: string }
- *      - in: query
- *        name: nom
- *        schema: { type: string }
- *      - in: query
- *        name: mdp
- *        schema: { type: string }
- *      - in: query
- *        name: telephone
- *        schema: { type: string }
+ *    requestBody:
+ *      required: true
+ *      content:
+ *        application/json:
+ *          schema:
+ *            type: object
+ *            properties:
+ *              email: { type: string, format: email }
+ *              prenom: { type: string }
+ *              nom: { type: string }
+ *              mdp: { type: string, minLength: 8 }
+ *              telephone: { type: string }
  *    responses:
  *      200: { description: Compte mis à jour }
  *      400: { description: Données invalides }
@@ -57,7 +53,7 @@ router.patch(
   "/me",
   authRequis,
   exigeRole("voyageur"),
-  validerQuery(schemaRegister.partial()),
+  validerCorps(schemaRegister.partial()),
   async (req, res) => {
     if (req.body.role !== undefined || req.body.hotelId !== undefined) {
       return res.status(400).json({

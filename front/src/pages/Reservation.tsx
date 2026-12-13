@@ -91,19 +91,24 @@ export default function Reservation() {
             return;
         }
 
-        const query = new URLSearchParams({
-            chambreId: String(chambre.id),
+        const demandeSpeciale = champs.demandeSpeciale.trim();
+        const donneesReservation = {
+            chambreId: chambre.id,
             dateDebut: reservation.dateDebut,
             dateFin: reservation.dateFin,
-            nbPersonnes: String(personnes),
-        });
-        champs.demandeSpeciale !== "" ? query.set("demandeSpeciale", champs.demandeSpeciale.trim()) : null;
+            nbPersonnes: personnes,
+            ...(demandeSpeciale ? { demandeSpeciale } : {}),
+        };
 
         setEnregistrement(true);
         try {
-            const r = await fetch(`${API}/reservations?${query}`, {
+            const r = await fetch(`${API}/reservations`, {
                 method: "POST",
-                headers: { Authorization: `Bearer ${token}` },
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(donneesReservation),
             });
             const data = await r.json();
             if (!r.ok) throw new Error(data.erreur || `Erreur serveur (${r.status})`);

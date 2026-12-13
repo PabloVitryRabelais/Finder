@@ -1,6 +1,11 @@
 import express from "express";
 import { prisma } from "../prisma.js";
-import { authRequis, exigeRole, validerQuery } from "../middleware.js";
+import {
+  authRequis,
+  exigeRole,
+  validerCorps,
+  validerQuery,
+} from "../middleware.js";
 import { schemaChambre, schemaGetChambre } from "../schema.js";
 
 const router = express.Router();
@@ -92,27 +97,19 @@ router.get("/:id", async (req, res) => {
  *    tags: [chambres]
  *    summary: Permet a l'hotelier d'ajouter une chambre
  *    security: [{ bearerAuth: [] }]
- *    parameters:
- *      - in: query
- *        name: numero
- *        required: true
- *        schema: { type: string }
- *      - in: query
- *        name: categorie
- *        required: true
- *        schema: { type: string }
- *      - in: query
- *        name: capacite
- *        required: true
- *        schema: { type: integer }
- *      - in: query
- *        name: prixNuit
- *        required: true
- *        schema: { type: number }
- *      - in: query
- *        name: description
- *        required: true
- *        schema: { type: string }
+ *    requestBody:
+ *      required: true
+ *      content:
+ *        application/json:
+ *          schema:
+ *            type: object
+ *            required: [numero, categorie, capacite, prixNuit, description]
+ *            properties:
+ *              numero: { type: string }
+ *              categorie: { type: string, enum: [double, suite, simple, familiale] }
+ *              capacite: { type: integer, minimum: 1 }
+ *              prixNuit: { type: number, minimum: 1 }
+ *              description: { type: string }
  *    responses:
  *      201: { description: Chambre ajoutée }
  *      400: { description: Les données sont mal renseignées }
@@ -124,7 +121,7 @@ router.post(
   "/",
   authRequis,
   exigeRole("hotelier"),
-  validerQuery(schemaChambre),
+  validerCorps(schemaChambre),
   async (req, res) => {
     try {
       const chambreExistante = await prisma.chambres.findFirst({
@@ -164,21 +161,18 @@ router.post(
  *        name: id
  *        required: true
  *        schema: { type: integer }
- *      - in: query
- *        name: numero
- *        schema: { type: string }
- *      - in: query
- *        name: categorie
- *        schema: { type: string }
- *      - in: query
- *        name: capacite
- *        schema: { type: integer }
- *      - in: query
- *        name: prixNuit
- *        schema: { type: number }
- *      - in: query
- *        name: description
- *        schema: { type: string }
+ *    requestBody:
+ *      required: true
+ *      content:
+ *        application/json:
+ *          schema:
+ *            type: object
+ *            properties:
+ *              numero: { type: string }
+ *              categorie: { type: string, enum: [double, suite, simple, familiale] }
+ *              capacite: { type: integer, minimum: 1 }
+ *              prixNuit: { type: number, minimum: 1 }
+ *              description: { type: string }
  *    responses:
  *      200: { description: Chambre modifiée }
  *      403: { description: Acces refusé }
@@ -189,7 +183,7 @@ router.patch(
   "/:id",
   authRequis,
   exigeRole("hotelier"),
-  validerQuery(schemaChambre.partial()),
+  validerCorps(schemaChambre.partial()),
   async (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {

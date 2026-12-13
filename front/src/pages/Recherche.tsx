@@ -31,6 +31,7 @@ export default function RechercheChambres() {
     type chambre = {
         id: number;
         numero: number;
+        categorie: string;
         capacite: number;
         prixNuit: number;
         disponible: boolean;

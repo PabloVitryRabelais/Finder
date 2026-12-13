@@ -28,7 +28,7 @@ export default function FicheChambre({ chambre, onFermer }: { chambre: Chambre; 
               ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20"
               : "bg-rose-50 text-rose-700 ring-1 ring-rose-600/20"
           }`}
-        >
+        > 
           {chambre.disponible ? "Disponible" : "Indisponible"}
         </span>
       </header>
@@ -53,7 +53,7 @@ export default function FicheChambre({ chambre, onFermer }: { chambre: Chambre; 
       </div>
 
       <p className="mb-1 text-lg text-center leading-6 text-slate-600">
-        {chambre.description}
+        {chambre.description ? chambre.description : "Aucune description disponible."}
       </p>
 
       <button className="mt-5 w-full cursor-pointer rounded-lg bg-teal-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600" onClick={() => navigate(`/reserver/${chambre.id}`)}>

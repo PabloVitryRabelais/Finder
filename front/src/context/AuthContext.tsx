@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
+import { API } from "../config";
 
 type AuthContextValue = {
   token: string | null;
@@ -23,7 +24,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUtilisateur(nouvelUtilisateur);
     };
 
-    const deconnecter = () => {
+    const deconnecter = async () => {
+        if (!token) return;
+
+        const reponse = await fetch(`${API}/auth/logout`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (!reponse.ok) {
+            throw new Error(`Erreur serveur (${reponse.status})`);
+        } 
+
         localStorage.removeItem("token");
         localStorage.removeItem("utilisateur");
         setToken(null);

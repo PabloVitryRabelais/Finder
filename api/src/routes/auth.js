@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt";
 import express from "express";
 import jwt from "jsonwebtoken";
-import { authRequis, validerQuery } from "../middleware.js";
+import { authRequis, validerCorps } from "../middleware.js";
 import { prisma } from "../prisma.js";
 import { schemaLogin, schemaRegister } from "../schema.js";
 
@@ -13,32 +13,24 @@ const router = express.Router();
  *  post:
  *    tags: [auth]
  *    summary: Permet a un voyageur de créer un compte
- *    parameters:
- *      - in: query
- *        name: email
- *        required: true
- *        schema: { type: string }
- *      - in: query
- *        name: prenom
- *        required: true
- *        schema: { type: string }
- *      - in: query
- *        name: nom
- *        required: true
- *        schema: { type: string }
- *      - in: query
- *        name: mdp
- *        required: true
- *        schema: { type: string }
- *      - in: query
- *        name: telephone
- *        required: true
- *        schema: { type: string }
+ *    requestBody:
+ *      required: true
+ *      content:
+ *        application/json:
+ *          schema:
+ *            type: object
+ *            required: [email, prenom, nom, mdp, telephone]
+ *            properties:
+ *              email: { type: string, format: email }
+ *              prenom: { type: string }
+ *              nom: { type: string }
+ *              mdp: { type: string, minLength: 8 }
+ *              telephone: { type: string }
  *    responses:
  *      201: { description: Compte créé }
  *      400: { description: Données invalides }
  */
-router.post("/register", validerQuery(schemaRegister), async (req, res) => {
+router.post("/register", validerCorps(schemaRegister), async (req, res) => {
   try {
     const { mdp, ...donneesCompte } = req.body;
     const compte = await prisma.comptes.create({
@@ -61,21 +53,22 @@ router.post("/register", validerQuery(schemaRegister), async (req, res) => {
  *  post:
  *    tags: [auth]
  *    summary: Permet a un voyageur de se connecter
- *    parameters:
- *      - in: query
- *        name: email
- *        required: true
- *        schema: { type: string }
- *      - in: query
- *        name: mdp
- *        required: true
- *        schema: { type: string }
+ *    requestBody:
+ *      required: true
+ *      content:
+ *        application/json:
+ *          schema:
+ *            type: object
+ *            required: [email, mdp]
+ *            properties:
+ *              email: { type: string, format: email }
+ *              mdp: { type: string }
  *    responses:
  *      200: { description: Connexion réussie }
  *      401: { description: Identifiants invalides }
  *      400: { description: Données invalides }
  */
-router.post("/login", validerQuery(schemaLogin), async (req, res) => {
+router.post("/login", validerCorps(schemaLogin), async (req, res) => {
   const { email, mdp } = req.body;
   const adherent = await prisma.comptes.findFirst({ where: { email } });
   if (!adherent || !(await bcrypt.compare(mdp, adherent.motDePasse))) {

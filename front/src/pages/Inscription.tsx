@@ -36,11 +36,11 @@ export default function Inscription() {
         setErreur(null);
         setEnCours(true);
 
-        const query = new URLSearchParams(donnees);
-
         try {
-            const reponse = await fetch(`${API}/auth/register?${query.toString()}`, {
+            const reponse = await fetch(`${API}/auth/register`, {
                 method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(donnees),
             });
             const resultat = await reponse.json();
 
@@ -54,13 +54,16 @@ export default function Inscription() {
                 );
             }
 
-            const queryConnexion = new URLSearchParams({
-                email: donnees.email,
-                mdp: donnees.mdp,
-            });
             const reponseConnexion = await fetch(
-                `${API}/auth/login?${queryConnexion.toString()}`,
-                { method: "POST" },
+                `${API}/auth/login`,
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        email: donnees.email,
+                        mdp: donnees.mdp,
+                    }),
+                },
             );
             const resultatConnexion = await reponseConnexion.json();
             if (!reponseConnexion.ok || typeof resultatConnexion.token !== "string") {

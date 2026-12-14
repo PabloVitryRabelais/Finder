@@ -16,7 +16,7 @@ import {
 const router = express.Router();
 
 const TRANSITIONS_AUTORISEES = {
-  en_attente: ["confirmee", "refusee"],
+  en_attente: ["confirmee", "refusee", "annulee"],
   confirmee: ["annulee"],
   refusee: [],
   annulee: [],

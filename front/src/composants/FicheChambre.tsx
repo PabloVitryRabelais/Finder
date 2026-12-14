@@ -1,13 +1,5 @@
 import { useNavigate } from "react-router-dom";
-
-type Chambre = {
-  id: number;
-  numero: number;
-  capacite: number;
-  prixNuit: number;
-  disponible: boolean;
-  description: string;
-};
+import type { Chambre } from "../types";
 
 export default function FicheChambre({ chambre, onFermer }: { chambre: Chambre; onFermer: () => void }) {
   const navigate = useNavigate();

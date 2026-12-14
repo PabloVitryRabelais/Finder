@@ -1,18 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import FicheChambre from "../composants/FicheChambre.jsx";
+import type { Chambre } from "../types";
 
-type chambre = {
-  id: number;
-  numero: number;
-  categorie: string;
-  capacite: number;
-  prixNuit: number;
-  disponible: boolean;
-  description: string;
-}
-
-export default function ListeChambres({ chambres }: { chambres: chambre[] }) {
-  const [chambreSelectionnee, setChambreSelectionnee] = useState<chambre | null>(null);
+export default function ListeChambres({ chambres }: { chambres: Chambre[] }) {
+  const [chambreSelectionnee, setChambreSelectionnee] = useState<Chambre | null>(null);
   const dialogueRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {

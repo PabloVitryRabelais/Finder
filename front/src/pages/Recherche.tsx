@@ -1,10 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import ListeChambres from "../composants/ListeChambres.js";
 import FicheHotel from "../composants/FicheHotel.js";
-import { API } from "../config.js";
+import { API } from "../config";
+import type { Chambre, Hotel } from "../types";
+
+type FiltresRecherche = {
+    categorie: string;
+    prixMax: string;
+    dateDebut: string;
+    dateFin: string;
+    hotel: string;
+    capacite: string;
+};
 
 export default function RechercheChambres() {
-    const [filtres, setFiltres] = useState({
+    const [filtres, setFiltres] = useState<FiltresRecherche>({
         categorie: "",
         prixMax: "",
         dateDebut: "",
@@ -12,38 +22,19 @@ export default function RechercheChambres() {
         hotel: "",
         capacite: "",
     });
-    const [recherche, setRecherche] = useState({});
-    const [hotels, setHotels] = useState<hotel[]>([]);
+    const [recherche, setRecherche] = useState<Partial<FiltresRecherche>>({});
+    const [hotels, setHotels] = useState<Hotel[]>([]);
     const [enChargement, setEnChargement] = useState(false);
     const [erreur, setErreur] = useState<string | null>(null);
-    const [chambres, setChambres] = useState<chambre[]>([]);
-    const [hotelAffichage, setHotelAffichage] = useState<hotel | null>(null);
-
-    type hotel = {
-        id: number;
-        nom: string;
-        etoiles: number;
-        telephone: string;
-        adresse: string;
-        description: string;
-    }
-
-    type chambre = {
-        id: number;
-        numero: number;
-        categorie: string;
-        capacite: number;
-        prixNuit: number;
-        disponible: boolean;
-        description: string;
-    }
+    const [chambres, setChambres] = useState<Chambre[]>([]);
+    const [hotelAffichage, setHotelAffichage] = useState<Hotel | null>(null);
 
     useEffect(() => {
         let annule = false;
         fetch(`${API}/hotels`)
             .then(r => {
                 if (!r.ok) throw new Error(`Erreur serveur (${r.status})`);
-                return r.json();
+                return r.json() as Promise<Hotel[]>;
             })
             .then(data => { if (!annule) setHotels(data) })
             .catch(erreur => { if (!annule) setErreur(erreur.message) });
@@ -61,7 +52,7 @@ export default function RechercheChambres() {
         fetch(`${API}/chambres${suffixe ? `?${suffixe}` : ""}`, { method: "GET" })
             .then(r => {
                 if (!r.ok) throw new Error(`Erreur serveur (${r.status})`);
-                return r.json();
+                return r.json() as Promise<Chambre[]>;
             })
             .then(data => { if (!annule) setChambres(data) })
             .catch(erreur => { if (!annule) setErreur(erreur.message) })
@@ -69,12 +60,12 @@ export default function RechercheChambres() {
         return () => { annule = true; };
     }, [recherche]);
 
-    const modifierFiltre = (e: { target: { name: any; value: any; }; }) => {
+    const modifierFiltre = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
         setFiltres((actuels) => ({ ...actuels, [name]: value }));
     };
 
-    const rechercher = (e: { preventDefault: () => void; }) => {
+    const rechercher = (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (Boolean(filtres.dateDebut) !== Boolean(filtres.dateFin)) {
             setErreur("Renseignez les deux dates pour filtrer les chambres.");
@@ -87,7 +78,7 @@ export default function RechercheChambres() {
             fetch(`${API}/hotels/${filtres.hotel}`, { method: "GET" })
                 .then(r => {
                     if (!r.ok) throw new Error(`Erreur serveur (${r.status})`);
-                    return r.json();
+                    return r.json() as Promise<Hotel>;
                 })
                 .then(r => setHotelAffichage(r))
                 .catch(erreur => setErreur(erreur.message));

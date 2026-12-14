@@ -1,23 +1,30 @@
-import { useState } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { API } from "../config.js";
+import { lirePayloadJeton } from "../auth";
+import { API } from "../config";
 import { useAuth } from "../context/AuthContext.js";
+import type { ReponseConnexion } from "../types";
+
+type IdentifiantsConnexion = {
+    email: string;
+    mdp: string;
+};
 
 export default function Connexion() {
     const navigate = useNavigate();
     const { connecter: authentifier } = useAuth();
-    const [id, setId] = useState({
+    const [id, setId] = useState<IdentifiantsConnexion>({
         email: "",
         mdp: "",
     });
     const [erreur, setErreur] = useState<string | null>(null);
 
-    const modifierId = (e: { target: { name: any; value: any; }; }) => {
+    const modifierId = (e: ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
         setId((actuels) => ({ ...actuels, [name]: value }));
     };
 
-    const connecter = async (e: { preventDefault: () => void; }) => {
+    const connecter = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setErreur(null);
 
@@ -27,30 +34,22 @@ export default function Connexion() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(id),
             });
-            const donnees = await reponse.json();
+            const donnees = await reponse.json() as ReponseConnexion;
 
             if (reponse.status === 401) {
                 setErreur("Identifiants incorrects");
             }
 
             if (!reponse.ok) {
-                throw new Error(donnees.erreur || `Erreur serveur (${reponse.status})`);
+                throw new Error(typeof donnees.erreur === "string" ? donnees.erreur : `Erreur serveur (${reponse.status})`);
             }
 
             if (typeof donnees.token !== "string") {
                 throw new Error("La réponse du serveur ne contient pas de jeton");
             }
 
-            const [, segment] = donnees.token.split(".");
-            if (!segment) throw new Error("Token invalide");
-
-            const payload = JSON.parse(
-                atob(segment.replace(/-/g, "+").replace(/_/g, "/"))
-            ) as { userId?: unknown };
-
-            if (typeof payload.userId !== "number") {
-                throw new Error("Le token ne contient pas de userId valide");
-            }
+            const payload = lirePayloadJeton(donnees.token);
+            if (!payload) throw new Error("Token invalide");
 
             authentifier(donnees.token, payload.userId);
             navigate("/mes-reservations", { replace: true });

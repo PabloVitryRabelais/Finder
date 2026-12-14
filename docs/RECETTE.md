@@ -31,3 +31,28 @@ MySQL comme décrit dans [INSTALLATION.txt](../INSTALLATION.txt), puis exécuter
 `npx prisma migrate deploy` et `npm run db:seed` depuis `api`. Le seed remplace
 les données de la base Finder configurée : ne pas l'exécuter sur une base à
 conserver.
+
+## Recette frontend — Sprint 2
+
+Ces scénarios manuels vérifient l'interface dans un navigateur. Démarrer l'API
+et MySQL comme indiqué ci-dessus, puis lancer `npm run dev` depuis `front`.
+Utiliser des comptes de test voyageur et hôtelier. Les résultats restent « À
+exécuter » tant que le parcours n'a pas été vérifié dans le navigateur ; la
+compilation TypeScript et le build ne remplacent pas cette recette.
+
+| ID        | Action                                                                                               | Résultat attendu                                                                                                  | Résultat obtenu | Exécutant |
+| --------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------- | --------- |
+| TA-FE-001 | Ouvrir la recherche, filtrer les chambres par dates, prix, catégorie, hôtel et capacité.             | La liste correspond aux filtres ; chaque chambre permet d'afficher ses détails et ceux de son hôtel.              | Non conforme au code actuel : les résultats et la fiche chambre n'affichent pas systématiquement l'hôtel associé. | À renseigner |
+| TA-FE-002 | Rechercher sans résultat, puis provoquer une erreur de chargement de l'API.                           | Un état vide est affiché sans résultat ; une erreur est signalée clairement si l'API échoue.                      | À exécuter      | À renseigner |
+| TA-FE-003 | Créer un compte voyageur, se connecter, ouvrir une page protégée, puis se déconnecter.                | L'inscription et la connexion aboutissent ; l'accès protégé sans session redirige vers la connexion ; la déconnexion ferme la session. | À exécuter | À renseigner |
+| TA-FE-004 | Depuis une chambre, créer une réservation avec des dates et un nombre de voyageurs valides.            | La réservation est créée et apparaît dans « Mes réservations » avec le statut « En attente ».                     | À exécuter      | À renseigner |
+| TA-FE-005 | Annuler une réservation en attente, puis une réservation confirmée ; consulter les statuts refusé et annulé. | L'annulation est proposée seulement pour les statuts en attente et confirmé ; après annulation, la liste reflète le nouveau statut. | À exécuter | À renseigner |
+| TA-FE-006 | Laisser « Mes réservations » ouverte et faire modifier le statut par l'hôtelier depuis une autre session. | Sans navigation ni actualisation manuelle, le nouveau statut apparaît dans les 15 secondes, conformément à la décision 0002. | Non conforme au code actuel : aucun rafraîchissement périodique n'est implémenté. | À renseigner |
+| TA-FE-007 | Avec un compte hôtelier, gérer les chambres et répondre aux réservations reçues.                     | L'hôtelier peut gérer les chambres de son hôtel et traiter ses demandes de réservation.                            | Bloqué : interface hôtelière absente du frontend. | À renseigner |
+| TA-FE-008 | Rejouer les parcours recherche, connexion, réservation et consultation sur ordinateur et mobile.        | Les parcours restent utilisables et les états de chargement, vide et erreur restent lisibles sur les deux formats. | À exécuter | À renseigner |
+
+TA-FE-006 correspond à la stratégie retenue dans
+[la décision 0002](decisions/0002-rafraichissement-par-le-client.md), mais le
+code actuel ne satisfait pas encore ce scénario. TA-FE-007 reprend le critère
+« E5 Espace hôtelier » de [SPEC.md](SPEC.md) ; il est bloqué tant que cette
+interface n'est pas développée.

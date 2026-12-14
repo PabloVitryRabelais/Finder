@@ -1,17 +1,25 @@
 import { useParams } from "react-router-dom";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useAuth } from "../context/AuthContext.js";
-import { API } from "../config.js";
+import { API } from "../config";
 import FicheHotel from "../composants/FicheHotel.js";
 import { useNavigate } from "react-router-dom";
+import type { Chambre, Hotel, ReponseErreur, Reservation } from "../types";
+
+type FormulaireReservation = {
+    dateDebut: string;
+    dateFin: string;
+    nbPersonnes: string;
+    demandeSpeciale: string;
+};
 
 export default function Reservation() {
     const { id } = useParams();
-    const [hotel, setHotel] = useState<hotel | null>(null);
-    const [chambre, setChambre] = useState<chambre | null>(null);
+    const [hotel, setHotel] = useState<Hotel | null>(null);
+    const [chambre, setChambre] = useState<Chambre | null>(null);
     const [erreur, setErreur] = useState<string | null>(null);
     const [enregistrement, setEnregistrement] = useState(false);
-    const [champs, setChamps] = useState({
+    const [champs, setChamps] = useState<FormulaireReservation>({
         dateDebut: "",
         dateFin: "",
         nbPersonnes: "",
@@ -20,34 +28,14 @@ export default function Reservation() {
     const { token } = useAuth();
     const navigate = useNavigate();
 
-    type hotel = {
-        id: number;
-        nom: string;
-        etoiles: number;
-        telephone: string;
-        adresse: string;
-        description: string;
-    }
-
-    type chambre = {
-        id: number;
-        hotelId: number;
-        numero: string;
-        categorie: string;
-        capacite: number;
-        prixNuit: number;
-        disponible: boolean;
-        description: string;
-    }
-
     useEffect(() => {
             let annule = false;
             fetch(`${API}/chambres/${id}`, { method: "GET" })
                 .then(r => {
                     if (!r.ok) throw new Error(`Erreur serveur (${r.status})`);
-                    return r.json();
+                    return r.json() as Promise<Chambre>;
                 })
-                .then(data => {
+                .then((data: Chambre) => {
                     if (!annule) {
                         setChambre(data);
                         return fetch(`${API}/hotels/${data.hotelId}`);
@@ -56,14 +44,14 @@ export default function Reservation() {
                 .then(r => {
                     if (!r) return;
                     if (!r.ok) throw new Error(`Erreur serveur (${r.status})`);
-                    return r.json();
+                    return r.json() as Promise<Hotel>;
                 })
-                .then(data => { if (!annule && data) setHotel(data) })
+                .then((data) => { if (!annule && data) setHotel(data) })
                 .catch(erreur => { if (!annule) setErreur(erreur.message) });
             return () => { annule = true; };
     }, [id]);
 
-    const modifierChamps = (e: { target: { name: any; value: any; }; }) => {
+    const modifierChamps = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
         setChamps((actuels) => ({ ...actuels, [name]: value }));
     };
@@ -110,8 +98,14 @@ export default function Reservation() {
                 },
                 body: JSON.stringify(donneesReservation),
             });
-            const data = await r.json();
-            if (!r.ok) throw new Error(data.erreur || `Erreur serveur (${r.status})`);
+            const data = await r.json() as Reservation | ReponseErreur;
+            if (!r.ok) {
+                throw new Error(
+                    "erreur" in data && typeof data.erreur === "string"
+                        ? data.erreur
+                        : `Erreur serveur (${r.status})`,
+                );
+            }
             navigate("/mes-reservations");
         } catch (erreur) {
             setErreur(erreur instanceof Error ? erreur.message : "Erreur lors de la réservation.");

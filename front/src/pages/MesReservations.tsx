@@ -2,26 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { API } from "../config";
 import { useAuth } from "../context/AuthContext";
+import type { ReservationAvecChambre, StatutReservation } from "../types";
 
-type Reservation = {
-    id: number;
-    dateArrivee: string;
-    dateDepart: string;
-    nbPersonnes: number;
-    statut: string;
-    demandeSpeciale: string | null;
-    chambre: {
-        numero: string;
-        categorie: string;
-        hotel: {
-            nom: string;
-            ville: string;
-            etoiles: number;
-        };
-    };
-};
-
-const statuts: Record<string, { libelle: string; couleurs: string }> = {
+const statuts: Record<StatutReservation, { libelle: string; couleurs: string }> = {
     en_attente: {
         libelle: "En attente",
         couleurs: "bg-amber-50 text-amber-800 ring-amber-600/20",
@@ -49,8 +32,8 @@ const formaterDate = (date: string) =>
     }).format(new Date(date));
 
 export default function MesReservations() {
-    const { token } = useAuth();
-    const [reservations, setReservations] = useState<Reservation[]>([]);
+    const { token, deconnecter } = useAuth();
+    const [reservations, setReservations] = useState<ReservationAvecChambre[]>([]);
     const [enChargement, setEnChargement] = useState(true);
     const [erreur, setErreur] = useState<string | null>(null);
     const [version, setVersion] = useState(0);
@@ -67,9 +50,13 @@ export default function MesReservations() {
             .then(async (reponse) => {
                 if (!reponse.ok) {
                     const resultat = await reponse.json() as { erreur?: string };
+                    if (reponse.status === 401) {
+                        await deconnecter();
+                        throw new Error("Votre session a expiré. Veuillez vous reconnecter.");
+                    }
                     throw new Error(resultat.erreur || `Erreur serveur (${reponse.status})`);
                 }
-                return reponse.json() as Promise<Reservation[]>;
+                return reponse.json() as Promise<ReservationAvecChambre[]>;
             })
             .then((donnees) => {
                 if (!annule) setReservations(donnees);
@@ -86,7 +73,7 @@ export default function MesReservations() {
         return () => {
             annule = true;
         };
-    }, [token, version]);
+    }, [token, version, deconnecter]);
 
     const annulerReservation = async (id: number) => {
         if (!token) {
@@ -107,6 +94,11 @@ export default function MesReservations() {
 
             if (!reponse.ok) {
                 const resultat = await reponse.json() as { erreur?: string };
+                if (reponse.status === 401) {
+                    await deconnecter();
+                    setErreur("Votre session a expiré. Veuillez vous reconnecter.");
+                    return;
+                }
                 setErreur(resultat.erreur || `Erreur serveur (${reponse.status})`);
             }
         } catch (cause) {
@@ -215,7 +207,7 @@ export default function MesReservations() {
                                     </div>
                                 )}
 
-                                {["confirmee"].includes(reservation.statut) && (
+                                {["confirmee", "en_attente"].includes(reservation.statut) && (
                                     <div className="flex justify-end border-t border-slate-100 px-4 py-3 sm:px-5">
                                         <button
                                             type="button"

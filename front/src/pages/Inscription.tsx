@@ -1,7 +1,9 @@
 import { ChangeEvent, FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { API } from "../config.js";
+import { lirePayloadJeton } from "../auth";
+import { API } from "../config";
 import { useAuth } from "../context/AuthContext.js";
+import type { ReponseConnexion, ReponseErreur, UtilisateurInscrit } from "../types";
 
 type DonneesInscription = {
     email: string;
@@ -42,7 +44,7 @@ export default function Inscription() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(donnees),
             });
-            const resultat = await reponse.json();
+            const resultat = await reponse.json() as Partial<UtilisateurInscrit> & ReponseErreur;
 
             if (!reponse.ok) {
                 throw new Error(
@@ -65,23 +67,15 @@ export default function Inscription() {
                     }),
                 },
             );
-            const resultatConnexion = await reponseConnexion.json();
+            const resultatConnexion = await reponseConnexion.json() as ReponseConnexion;
             if (!reponseConnexion.ok || typeof resultatConnexion.token !== "string") {
                 throw new Error(
                     "Le compte a été créé, mais la connexion automatique a échoué. Connectez-vous depuis la page Connexion.",
                 );
             }
 
-            const [, segment] = resultatConnexion.token.split(".");
-            if (!segment) throw new Error("Token invalide");
-
-            const payload = JSON.parse(
-                atob(segment.replace(/-/g, "+").replace(/_/g, "/"))
-            ) as { userId?: unknown };
-
-            if (typeof payload.userId !== "number") {
-                throw new Error("Le token ne contient pas de userId valide");
-            }
+            const payload = lirePayloadJeton(resultatConnexion.token);
+            if (!payload) throw new Error("Token invalide");
 
             authentifier(resultatConnexion.token, payload.userId);
             navigate("/mes-reservations", { replace: true });
